@@ -157,6 +157,19 @@ const DESIGNS = [
     guideUrl: 'designs/homestead_hyperjump/preview/site/fill-order.png',
     layoutUrl: 'designs/homestead_hyperjump/preview/site/pregen/layout.json',
   },
+  {
+    id: 'kuzooka',
+    name: 'KuZOOkA',
+    game: 'KuZOOkA',
+    audience: 'Players',
+    printType: ['Single-material'],
+    blurb: "A push-button dispenser for each of the ten animals (press the button, one wooden head comes out; the spring is printed too), " +
+      "covered card and token trays, a round marker, and a lattice frame that holds everything in place when the box stands upright. " +
+      "Test-printed on a Bambu Lab P2S (256 mm plate).",
+    previewUrl: 'designs/kuzooka/preview/index.html',
+    guideUrl: 'designs/kuzooka/preview/packed.png',
+    stlUrl: 'designs/kuzooka/stl/frame_cards.stl',
+  },
 ];
 
 const FACETS = [
@@ -189,8 +202,8 @@ function renderFilters() {
 
 // Rotating 3D thumbnail: the trays and layers of the design as coloured blocks (from layout.json)
 const viewers = [];
-function makeViewer(canvas, layoutUrl) {
-  const base = layoutUrl.replace(/layout\.json$/, '');
+function makeViewer(canvas, layoutUrl, stlUrl) {
+  const base = layoutUrl ? layoutUrl.replace(/layout\.json$/, '') : '';
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(window.devicePixelRatio);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x05070a);
@@ -201,6 +214,17 @@ function makeViewer(canvas, layoutUrl) {
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (w !== lastW || h !== lastH) { lastW = w; lastH = h; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  }
+  if (stlUrl) {   // single-tray design: just show its STL
+    new STLLoader().loadAsync(stlUrl).then(geo => {
+      geo.applyMatrix4(new THREE.Matrix4().set(1,0,0,0, 0,0,1,0, 0,1,0,0, 0,0,0,1));
+      geo.computeBoundingBox(); const c = geo.boundingBox.getCenter(new THREE.Vector3()), sz = geo.boundingBox.getSize(new THREE.Vector3());
+      geo.translate(-c.x, -c.y, -c.z);
+      const g = new THREE.Group(); g.add(new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color: 0xd29922, flatShading: true, side: THREE.DoubleSide })));
+      scene.add(g); group = g;
+      const d = Math.max(sz.x, sz.z) * 1.5; camera.position.set(d * 0.6, d * 0.8, d * 0.8); camera.lookAt(0, 0, 0);
+    });
+    return { resize, render() { if (group) group.rotation.y += 0.005; renderer.render(scene, camera); } };
   }
   fetch(layoutUrl).then(r => r.json()).then(L => {
     const g = new THREE.Group(), N = 285;
@@ -244,11 +268,11 @@ function renderCards() {
       <p class="blurb">${d.blurb}</p>
       <div class="links">
         <a class="primary" href="${d.previewUrl}">Browse trays &amp; download STLs &rarr;</a>
-        <a href="${d.guideUrl}">Packing guide (fill order) &rarr;</a>
-        <a href="${d.previewUrl}?labels=1">Labelled variant (untested) &rarr;</a>
+        ${d.guideUrl ? `<a href="${d.guideUrl}">Packing guide (fill order) &rarr;</a>` : ''}
+        ${d.layoutUrl ? `<a href="${d.previewUrl}?labels=1">Labelled variant (untested) &rarr;</a>` : ''}
       </div>`;
     card.appendChild(body); gallery.appendChild(card);
-    viewers.push(makeViewer(canvas, d.layoutUrl));
+    viewers.push(makeViewer(canvas, d.layoutUrl, d.stlUrl));
   }
 }
 (function animate() { requestAnimationFrame(animate); for (const v of viewers) { v.resize(); v.render(); } })();

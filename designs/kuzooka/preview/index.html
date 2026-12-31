@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KuZOOkA insert</title>
+<script type="importmap">{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.167.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.167.0/examples/jsm/" } }</script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0d1117;color:#e6edf3;font:14px -apple-system,Segoe UI,sans-serif;height:100dvh;display:flex;flex-direction:column}
+  header{padding:10px 16px;border-bottom:1px solid #30363d;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  select,a.b{background:#161b22;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:6px 10px;font:inherit;text-decoration:none}
+  a.home{margin-left:auto;color:#58a6ff;font-size:13px;text-decoration:none}
+  #v{flex:1;min-height:0;position:relative} canvas{width:100%;height:100%;display:block}
+  #s{position:absolute;bottom:8px;left:12px;font-size:12px;color:#8b949e;max-width:90%}
+</style></head>
+<body>
+<header><select id="p" aria-label="Part"></select><span id="dl"></span>
+  <a class="b" href="packed.png">Packed box</a>
+  <a class="home" href="../../../index.html">← all designs</a></header>
+<div id="v"><canvas id="c"></canvas><span id="s">Loading…</span></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+const RED = 0xc8323c, YELLOW = 0xf2c511, GREEN = 0x2ea043;
+const COLOR = { snake: YELLOW, eagle: YELLOW, rhino: YELLOW, lion: RED, sloth: RED, monkey: RED, elephant: GREEN, seal: GREEN, chameleon: GREEN, parrot: GREEN };
+const PARTS = {   // name: [files side by side, colours, note]
+  frame_tokens: ['Frame, token half', ['frame_tokens'], [RED], 'Lift frame, half for the token tray and five dispensers.'],
+  frame_cards: ['Frame, card half', ['frame_cards'], [RED], 'Lift frame, half for the card trays and five dispensers.'],
+  cover_tokens: ['Token tray cover', ['cover_tokens'], [RED], 'As printed, outside on the bed. Small ridges hold it on the tray.'],
+  cover_cards: ['Card tray cover', ['cover_cards'], [RED], 'As printed, outside on the bed. Small ridges hold it on the tray.'],
+  tokens: ['Token tray', ['tokens_tray'], [RED], '15 small stars, 5 big stars, megaphone and the round marker.'],
+  cards: ['Card trays', ['cards_bottom', 'cards_top'], [RED, RED], 'Left: play cards and bonus/level/difficulty cards. Right: animal cards in two languages; this tray sits on the other one.'],
+  marker: ['Round marker', ['round_marker_black', 'round_marker_white'], [0x444c56, 0xffffff], 'Print both files together as one two-colour object, then push the two gate halves into the base.', true],
+};
+for (const a of Object.keys(COLOR)) PARTS[a] = [`Dispenser: ${a}`, ['body', 'slider', 'lever', 'cap'].map(x => `${a}_${x}`), Array(4).fill(COLOR[a]), 'Body, slider, spring with button, and lid, as printed.'];
+const cv = document.getElementById('c'), st = document.getElementById('s'), sel = document.getElementById('p'), dl = document.getElementById('dl');
+const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0d1117);
+const cam = new THREE.PerspectiveCamera(40, 1, 1, 3000);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444455, 1.2));
+const light = new THREE.DirectionalLight(0xffffff, 1.5); light.position.set(100, 200, 150); scene.add(light);
+const ctl = new OrbitControls(cam, cv);
+function size() { const v = cv.parentElement; r.setSize(v.clientWidth, v.clientHeight, false); cam.aspect = v.clientWidth / v.clientHeight; cam.updateProjectionMatrix(); }
+addEventListener('resize', size); size();
+(function loop() { requestAnimationFrame(loop); ctl.update(); r.render(scene, cam); })();
+let group, wanted;
+async function show(k) {
+  wanted = k; sel.value = k; st.textContent = 'Loading…';
+  const [, files, colors, note, together] = PARTS[k];
+  dl.replaceChildren(...files.map(f => Object.assign(document.createElement('a'), { className: 'b', href: `../stl/${f}.stl`, download: '', textContent: `⬇ ${f}`, style: 'display:inline-block;margin-right:6px' })));
+  let geos;
+  try { geos = await Promise.all(files.map(f => new STLLoader().loadAsync(`../stl/${f}.stl`))); }
+  catch (e) { if (wanted === k) st.textContent = 'Could not load this part.'; return; }
+  if (wanted !== k) return;
+  if (group) scene.remove(group);
+  const g = new THREE.Group(); let x = 0;
+  geos.forEach((geo, i) => {
+    geo.rotateX(-Math.PI / 2); geo.computeBoundingBox(); const b = geo.boundingBox;   // STL z-up -> three y-up
+    if (!together) { geo.translate(x - b.min.x, -b.min.y, -(b.min.z + b.max.z) / 2); x += b.max.x - b.min.x + 10; }
+    g.add(new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color: colors[i], flatShading: true, side: THREE.DoubleSide })));
+  });
+  const box = new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+  g.position.sub(c); scene.add(g); group = g;
+  const d = Math.max(s.x, s.y, s.z) * 1.25; cam.position.set(d * 0.4, d * 0.9, d * 0.9); ctl.target.set(0, 0, 0); ctl.update();
+  st.textContent = `${note} Drag to rotate, scroll to zoom.`;
+}
+for (const [k, v] of Object.entries(PARTS)) sel.add(new Option(v[0], k));
+sel.onchange = () => { location.hash = sel.value; };
+const go = () => show(PARTS[location.hash.slice(1)] ? location.hash.slice(1) : 'elephant');
+addEventListener('hashchange', go); go();
+</script>
+</body></html>

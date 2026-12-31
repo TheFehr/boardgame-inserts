@@ -24,6 +24,11 @@ designs/<game>/       one folder per game
 `designs/homestead_hyperjump/`: 14 trays with sliding lids that fill the box in layers.
 See [its README](designs/homestead_hyperjump/README.md) for the packing guide and print settings.
 
+### kuzooka
+
+`designs/kuzooka/`: a push-button dispenser per animal, covered card and token trays, and a frame that keeps it all in place when the box stands upright.
+See [its README](designs/kuzooka/README.md) for the packing guide and print settings.
+
 ## License
 
 [CC BY-NC-SA 4.0](LICENSE), same as the BIT library.
