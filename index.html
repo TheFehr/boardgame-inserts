@@ -131,9 +131,9 @@
     <h1>Boardgame Inserts</h1>
     <a class="gh-link" href="https://github.com/TheFehr/boardgame-inserts" target="_blank" rel="noopener">GitHub ↗</a>
   </div>
-  <p>3D-printable storage inserts for board games, designed in OpenSCAD with the
-    Boardgame Insert Toolkit. Each design is a set of trays with sliding lids that fills the
-    game box in layers. Open a design to browse the trays in 3D and download the STLs.</p>
+  <p>3D-printable storage inserts for board games, designed in OpenSCAD. Each insert is made to
+    measure for its game: every piece has its place and everything fits back in the original box.
+    Open a design to view the parts in 3D and download the STLs.</p>
 </header>
 
 <div class="filters" id="filters"></div>
@@ -279,7 +279,7 @@ function renderCards() {
       <div class="tags">${tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
       <p class="blurb">${d.blurb}</p>
       <div class="links">
-        <a class="primary" href="${d.previewUrl}">Browse trays &amp; download STLs &rarr;</a>
+        <a class="primary" href="${d.previewUrl}">Browse parts &amp; download STLs &rarr;</a>
         ${d.guideUrl ? `<a href="${d.guideUrl}">Packing guide (fill order) &rarr;</a>` : ''}
         ${d.layoutUrl ? `<a href="${d.previewUrl}?labels=1">Labelled variant (untested) &rarr;</a>` : ''}
       </div>`;
