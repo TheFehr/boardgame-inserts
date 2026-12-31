@@ -15,7 +15,6 @@
 </style></head>
 <body>
 <header><select id="p" aria-label="Part"></select><span id="dl"></span>
-  <a class="b" href="packed.png">Packed box</a>
   <a class="home" href="../../../index.html">← all designs</a></header>
 <div id="v"><canvas id="c"></canvas><span id="s">Loading…</span></div>
 <script type="module">
@@ -24,7 +23,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 const RED = 0xc8323c, YELLOW = 0xf2c511, GREEN = 0x2ea043;
 const COLOR = { snake: YELLOW, eagle: YELLOW, rhino: YELLOW, lion: RED, sloth: RED, monkey: RED, elephant: GREEN, seal: GREEN, chameleon: GREEN, parrot: GREEN };
-const PARTS = {   // name: [files side by side, colours, note]
+const PARTS = {   // name: [title, files, colours, note, shown in place instead of side by side]
+  packed: ['Packed box', ['frame', 'trays', 'covers', 'red', 'yellow', 'green'].map(x => `../preview/packed_${x}`), [0x8f1d26, RED, 0xe05a55, RED, YELLOW, GREEN],
+    'Everything in place, seen without the board, rulebooks and box. Dispensers lie exit up, lid end at the box wall.', true],
   frame_tokens: ['Frame, token half', ['frame_tokens'], [RED], 'Lift frame, half for the token tray and five dispensers.'],
   frame_cards: ['Frame, card half', ['frame_cards'], [RED], 'Lift frame, half for the card trays and five dispensers.'],
   cover_tokens: ['Token tray cover', ['cover_tokens'], [RED], 'As printed, outside on the bed. Small ridges hold it on the tray.'],
@@ -48,7 +49,7 @@ let group, wanted;
 async function show(k) {
   wanted = k; sel.value = k; st.textContent = 'Loading…';
   const [, files, colors, note, together] = PARTS[k];
-  dl.replaceChildren(...files.map(f => Object.assign(document.createElement('a'), { className: 'b', href: `../stl/${f}.stl`, download: '', textContent: `⬇ ${f}`, style: 'display:inline-block;margin-right:6px' })));
+  dl.replaceChildren(...(k === 'packed' ? [] : files).map(f => Object.assign(document.createElement('a'), { className: 'b', href: `../stl/${f}.stl`, download: '', textContent: `⬇ ${f}`, style: 'display:inline-block;margin-right:6px' })));
   let geos;
   try { geos = await Promise.all(files.map(f => new STLLoader().loadAsync(`../stl/${f}.stl`))); }
   catch (e) { if (wanted === k) st.textContent = 'Could not load this part.'; return; }
@@ -67,7 +68,7 @@ async function show(k) {
 }
 for (const [k, v] of Object.entries(PARTS)) sel.add(new Option(v[0], k));
 sel.onchange = () => { location.hash = sel.value; };
-const go = () => show(PARTS[location.hash.slice(1)] ? location.hash.slice(1) : 'elephant');
+const go = () => show(PARTS[location.hash.slice(1)] ? location.hash.slice(1) : 'packed');
 addEventListener('hashchange', go); go();
 </script>
 </body></html>

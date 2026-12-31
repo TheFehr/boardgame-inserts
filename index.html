@@ -167,8 +167,9 @@ const DESIGNS = [
       "covered card and token trays, a round marker, and a lattice frame that holds everything in place when the box stands upright. " +
       "Test-printed on a Bambu Lab P2S (256 mm plate).",
     previewUrl: 'designs/kuzooka/preview/index.html',
-    guideUrl: 'designs/kuzooka/preview/packed.png',
-    stlUrl: 'designs/kuzooka/stl/frame_cards.stl',
+    guideUrl: 'https://github.com/TheFehr/boardgame-inserts/blob/main/designs/kuzooka/README.md#pack-the-box',
+    packed: { frame: 0x8f1d26, trays: 0xc8323c, covers: 0xe05a55, red: 0xc8323c, yellow: 0xf2c511, green: 0x2ea043 },   // preview/packed_<name>.stl
+    packedUrl: 'designs/kuzooka/preview/packed_',
   },
 ];
 
@@ -202,7 +203,7 @@ function renderFilters() {
 
 // Rotating 3D thumbnail: the trays and layers of the design as coloured blocks (from layout.json)
 const viewers = [];
-function makeViewer(canvas, layoutUrl, stlUrl) {
+function makeViewer(canvas, { layoutUrl, stlUrl, packed, packedUrl }) {
   const base = layoutUrl ? layoutUrl.replace(/layout\.json$/, '') : '';
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(window.devicePixelRatio);
@@ -214,6 +215,17 @@ function makeViewer(canvas, layoutUrl, stlUrl) {
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (w !== lastW || h !== lastH) { lastW = w; lastH = h; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  }
+  if (packed) {   // whole box, one STL per colour, all in box coordinates
+    Promise.all(Object.entries(packed).map(async ([n, color]) => {
+      const geo = await new STLLoader().loadAsync(`${packedUrl}${n}.stl`); geo.rotateX(-Math.PI / 2);
+      return new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color, flatShading: true, side: THREE.DoubleSide }));
+    })).then(meshes => {
+      const inner = new THREE.Group(), g = new THREE.Group(); inner.add(...meshes);
+      inner.position.sub(new THREE.Box3().setFromObject(inner).getCenter(new THREE.Vector3()));
+      g.add(inner); scene.add(g); group = g; camera.position.set(0, 290, 330); camera.lookAt(0, 0, 0);
+    });
+    return { resize, render() { if (group) group.rotation.y += 0.005; renderer.render(scene, camera); } };
   }
   if (stlUrl) {   // single-tray design: just show its STL
     new STLLoader().loadAsync(stlUrl).then(geo => {
@@ -272,7 +284,7 @@ function renderCards() {
         ${d.layoutUrl ? `<a href="${d.previewUrl}?labels=1">Labelled variant (untested) &rarr;</a>` : ''}
       </div>`;
     card.appendChild(body); gallery.appendChild(card);
-    viewers.push(makeViewer(canvas, d.layoutUrl, d.stlUrl));
+    viewers.push(makeViewer(canvas, d));
   }
 }
 (function animate() { requestAnimationFrame(animate); for (const v of viewers) { v.resize(); v.render(); } })();

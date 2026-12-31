@@ -3,7 +3,7 @@
 // can drop out of the exit when they are lifted out, and the board closes the exits in the box. The spring button hangs free. The frame lifts everything
 // so that the board lies on the covers and on the front wall and closes the box. No floor: the box is the floor.
 include <heads.scad>
-part = "all";      // left | right | cover_cards | cover_tokens | all | layout | check*
+part = "all";      // left | right | cover_cards | cover_tokens | all | layout | packed | check*
 
 // --- box and contents (mm) ---
 HX = 142.8;        // half the length: 2 x 142.8 of 288 inside
@@ -121,6 +121,19 @@ if (part=="all" || part=="layout") {
     for (i=[0:4]) translate([2*HX-w-(2*i+1)*pitch,0,0]) color("gold") at_disp(i) import(str("../../build/kuzooka/frame/", B[i], "_rest.stl"));
     color("salmon") { trays(true); translate([2*HX-2*w-2*gt-tray_x,0,0]) trays(false); }
     color("tomato") { covers(true); translate([2*HX-2*w-2*gt-tray_x,0,0]) covers(false); }
+  }
+}
+// packed box for the website, one file per colour
+show = "frame";    // frame | trays | covers | red | yellow | green
+red = ["lion","sloth","monkey"];  yellow = ["snake","eagle","rhino"];  green = ["elephant","seal","chameleon","parrot"];
+if (part=="packed") {
+  dx = 2*HX-2*w-2*gt-tray_x;  c = show=="red" ? red : show=="yellow" ? yellow : show=="green" ? green : [];
+  if (show=="frame") { half(true); right_side() half(false); }
+  if (show=="trays") { trays(true); translate([dx,0,0]) trays(false); }
+  if (show=="covers") { covers(true); translate([dx,0,0]) covers(false); }
+  for (i=[0:4], a=c) {
+    if (A[i]==a) at_disp(i) import(str("../../build/kuzooka/frame/", a, "_rest.stl"));
+    if (B[i]==a) translate([2*HX-w-(2*i+1)*pitch,0,0]) at_disp(i) import(str("../../build/kuzooka/frame/", a, "_rest.stl"));
   }
 }
 // must be empty

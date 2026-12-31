@@ -58,7 +58,7 @@ The measurements are at the top of each file; check them against your copy of th
 | `frame.scad` | `left` (cards), `right` (tokens), `cover_cards`, `cover_tokens` |
 
 The `check*` parts look for collisions; the comment next to each says whether it must be empty.
-The `all` and `check` views of `frame.scad` need the assembled dispensers, which are not in the repo. From the repo root:
+The `all`, `packed` and `check` views of `frame.scad` need the assembled dispensers, which are not in the repo. From the repo root:
 
 ```
 mkdir -p build/kuzooka/frame
